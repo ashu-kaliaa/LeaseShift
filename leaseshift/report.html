@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>LeaseShift • Network evidence review</title>
+<style>__CSS__</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><path d="M3 4h21l-6 7H3zM8 15h21l-6 7H8zM13 26h21l-6 7H13z" fill="#94f3cf"/></svg>LeaseShift</div>
+  <div class="headerlabel">Network forensics</div>
+  <nav><button id="guide">How it works</button><button id="save">Export event <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button></nav>
+</div></header>
+<noscript>This offline report uses JavaScript for the clock controls. Open it in a browser with JavaScript enabled.</noscript>
+<div class="wrap">
+  <div class="intro"><div><div class="eyebrow" id="mode"></div><h1>IP address attribution</h1></div>
+    <div id="summary" aria-live="polite"></div>
+  </div>
+  <div class="workspace">
+    <aside>
+      <div class="queuehead">
+        <div class="row"><h2>Event queue</h2><span id="count" class="mono"></span></div>
+        <input id="search" type="search" placeholder="Search IP, scope or event" aria-label="Search IP, scope or event">
+        <div class="tabs" aria-label="Filter events" role="group">
+          <button data-filter="all" aria-pressed="true">All</button>
+          <button data-filter="review" aria-pressed="false">Review</button>
+          <button data-filter="stable" aria-pressed="false">Stable</button>
+        </div>
+      </div>
+      <div id="queue"></div>
+      <div id="pager"><button id="prev">Previous</button><small id="page"></small><button id="next">Next</button></div>
+    </aside>
+    <main>
+      <div class="controls">
+        <div class="slider"><div class="row"><label for="tolerance">Clock uncertainty</label><output id="reading" for="tolerance"></output></div>
+          <input type="range" id="tolerance" min="0" max="120" step="1" value="30">
+          <div class="row ruler"><span>0 s</span><span>60 s</span><span>120 s</span></div>
+        </div>
+        <div class="checks">
+          <div class="row"><label for="apply">Apply clock checks</label><input type="checkbox" id="apply" role="switch"></div>
+          <small id="checknote"></small>
+        </div>
+      </div>
+      <div id="bad" role="alert" hidden>These clock checks fall outside the selected range. Increase the uncertainty or turn off clock checks.</div>
+      <article id="detail"></article>
+    </main>
+  </div>
+  <footer><span id="foot"></span><span>A lease alone cannot identify a person or prove who sent traffic.</span></footer>
+</div>
+<dialog id="help">
+  <div class="row"><h2>Reading the evidence</h2><button id="close">Close</button></div>
+  <p id="try"></p>
+  <h3>One question per event</h3>
+  <p>Which device identifiers held this address in the same network during every possible event time? The horizontal axis shows seconds added to the sensor timestamp to align it with the DHCP log. Lease starts count. Lease ends do not.</p>
+  <h3>Clock checks</h3>
+  <p>Each check compares the same moment on the sensor and a reference clock. Turning checks on intersects those ranges with your chosen tolerance. This assumes one constant offset for the entire file. A clock reset or varying drift needs separate runs.</p>
+  <h3>How to read the results</h3>
+  <dl><dt>Stable</dt><dd>One device covers every possible time without competing leases.</dd>
+    <dt>Handover</dt><dd>Different devices appear at different times. A gap may also exist.</dd>
+    <dt>Conflict</dt><dd>Different devices have simultaneous leases at a possible event time.</dd>
+    <dt>Partial</dt><dd>One device appears, but some possible times have no lease.</dd>
+    <dt>Unmatched</dt><dd>No lease covers any possible time.</dd></dl>
+  <p>The first change is the nearest correction that alters the device set at zero. It searches the full ±120 seconds even when the slider is narrower.</p>
+  <p>Export saves the selected event, nearby lease rows, time settings and verdict as JSON. Treat timestamps, row references and identifiers as sensitive.</p>
+</dialog>
+<script id="data" type="application/json">__LEASESHIFT_PAYLOAD__</script>
+<script>__JS__</script>
+</body></html>
