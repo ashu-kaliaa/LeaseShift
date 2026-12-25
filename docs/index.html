@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>LeaseShift | Interactive network forensics demo</title>
+<meta name="description" content="Move the clock slider to see when a network event could point to a different device. Explore ten synthetic cases.">
+<style>*{box-sizing:border-box}
+:root{--ink:#13283d;--muted:#54687a;--rule:#d9e2e5;--jade:#086c60;--sea:#92efd1;--paper:#f4f6f7;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+body{background:var(--paper);margin:0;color:var(--ink);font:15px/1.48 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}
+button,input,output{font:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer;font-weight:600;padding:0}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,input:focus-visible{outline:3px solid #118ee2;outline-offset:3px}
+header{background:#10283a;color:white}
+.bar,.wrap{width:min(1232px,93%);margin:auto}
+.bar,.row,.intro,nav,.brand,.workspace,.controls,.tabs,#pager,footer,#summary,.stat{display:flex;align-items:center}
+.bar{height:70px;gap:22px}.brand{font-weight:700;letter-spacing:-.8px;font-size:23px;gap:9px}
+.headerlabel{padding-left:22px;border-left:1px solid #4d6272;color:#bfd0da;font-size:14px}
+nav{margin-left:auto;gap:24px;font-size:14px}nav button:hover{text-decoration:underline}
+#save{display:flex;align-items:center;gap:9px;background:var(--sea);color:#10283a;padding:10px 16px;border-radius:7px}
+.row,.intro,footer,#pager{justify-content:space-between;gap:10px}
+.intro{margin:30px 0 23px}
+.eyebrow{text-transform:uppercase;font:600 11.5px/1.4 var(--mono);color:var(--jade);letter-spacing:1.35px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3vw,36px);letter-spacing:-1.3px;line-height:1.26;margin-top:4px}
+h2{font-size:19px;letter-spacing:-.45px}
+h3{font-size:16px;letter-spacing:-.2px}
+#summary{gap:24px}.stat{gap:9px;color:var(--muted);font-size:14px}
+.stat b{font-size:26px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat+.stat{border-left:1px solid #cfdadd;padding-left:24px}
+.workspace{align-items:flex-start;gap:22px}
+aside,.controls,article{background:white;border:1px solid var(--rule);border-radius:14px;box-shadow:0 2px 6px #122b3e04}
+aside{width:30%;max-width:345px;min-width:285px;overflow:hidden}
+main{flex:1;min-width:0}
+.queuehead{padding:20px 20px 15px}
+.mono{font-family:var(--mono)}
+#count{font-size:13px;color:var(--muted)}
+#search{width:100%;font-size:14px;margin:15px 0 13px;border-radius:7px;border:1px solid #ced8df;padding:10px 12px}
+.tabs{background:#f0f4f5;border-radius:7px;padding:3px;gap:3px}
+.tabs button{font-size:13px;flex:1;border-radius:5px;padding:6px;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 3px #24415425}
+#queue{max-height:563px;overflow-y:auto}
+.item{width:100%;text-align:left;border-top:1px solid #e6ecef;padding:14px 19px 14px 21px;display:block}
+.item:hover{background:#f6fafb}
+.item[aria-current=true]{background:#e8f6f2;box-shadow:inset 4px 0 var(--jade)}
+.item .mono{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.item .row:last-child{margin-top:6px;font-size:12px;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--bg);color:var(--fg);padding:4px 9px;border-radius:20px;font-size:12px;font-weight:600;line-height:1.45;white-space:nowrap}
+.tag:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+.handover{--bg:#fff0d2;--fg:#884907}.stable{--bg:#d9f5e8;--fg:#065f50}
+.conflict{--bg:#ffe5df;--fg:#982f25}.partial{--bg:#ede8ff;--fg:#5b4498}
+.unmatched,.invalid{--bg:#e9eef1;--fg:#4b6274}
+#pager{padding:14px;border-top:1px solid var(--rule);font-size:13px}
+#pager[hidden]{display:none}
+#pager button,#close{color:var(--jade)}
+.controls{padding:19px 24px;gap:28px;margin-bottom:17px}
+.controls label{font-weight:600;cursor:pointer;font-size:15px}
+.slider{flex:1.3}
+#reading{color:var(--jade);font:bold 16px var(--mono)}
+#tolerance{width:100%;display:block;margin:9px 0 3px;accent-color:var(--jade);cursor:pointer}
+.ruler{font:11px var(--mono);color:var(--muted)}
+.checks{flex:1;border-left:1px solid var(--rule);padding-left:27px}
+#checknote{display:block;color:var(--muted);margin-top:9px;line-height:1.4}
+#apply{appearance:none;background:#c7d1d9;width:42px;min-width:42px;height:24px;border-radius:22px;margin:0;cursor:pointer;padding:3px}
+#apply:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 2px #0002}
+#apply:checked{background:var(--jade)}#apply:checked:before{transform:translateX(18px)}
+#apply:disabled{opacity:.45;cursor:default}
+#bad{background:#ffebd1;color:#814413;padding:14px;border-radius:8px;margin-bottom:15px}
+article{padding:24px 26px 22px}
+article .eyebrow{overflow-wrap:anywhere}
+article .tag{font-size:13px;padding:5px 11px}
+article h2{font-size:clamp(21px,2.2vw,27px);letter-spacing:-.75px;margin:9px 0 3px;line-height:1.25;overflow-wrap:anywhere}
+article p{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.plot{margin:20px 0 16px;color:white;background:#122d40;border-radius:10px;padding:18px 21px 15px}
+.plot .row{gap:8px;flex-wrap:wrap}
+.plot .mono{color:#bfd0da;font-size:12px}
+.plot svg{width:100%;display:block;overflow:visible;margin:5px 0 4px}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 20px;color:#d2e1e9;font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:7px;overflow-wrap:anywhere;max-width:100%}
+.swatch{display:inline-block;width:10px;height:10px;flex-shrink:0;border-radius:2px}
+.marker{width:0;height:12px;border-left:2px dotted #fff}
+.first{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--rule);color:var(--muted);font-size:13px}
+.first .mono{overflow-wrap:anywhere}.first b{color:var(--ink)}.first button{margin-left:auto;color:var(--jade);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.advice{margin:16px 0 0;display:flex;gap:10px;align-items:flex-start}
+.advice svg{flex-shrink:0;margin-top:2px}
+.advice b{color:var(--ink)}
+details{margin-top:16px;border-top:1px solid var(--rule);padding-top:14px;font-size:14px}
+summary{cursor:pointer;font-weight:600}details p{font-size:13px;margin-top:10px}
+table{table-layout:fixed;border-collapse:collapse;width:100%;margin-top:12px;text-align:left;font-size:13px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere;vertical-align:top}
+th{background:#f3f6f7}td:nth-child(3),td:nth-child(4){font:12px/1.6 var(--mono)}
+footer{margin:20px 0 30px;color:var(--muted);font-size:12px}
+dialog{border:1px solid var(--rule);border-radius:14px;width:min(540px,90%);padding:25px;color:var(--ink)}
+dialog::backdrop{background:#0719289c}
+dialog p,dialog dl{font-size:14px;margin:10px 0 16px;color:var(--muted)}
+dt{font-weight:700;color:var(--ink)}dd{margin:2px 0 8px}
+.empty{color:var(--muted);padding:20px;font-size:14px}
+@media(max-width:980px){
+ .controls{gap:16px;padding:16px}.checks{padding-left:14px}.stat+.stat{padding-left:10px}#summary{gap:10px}
+ .workspace{gap:14px}article{padding:20px}.plot{padding:16px}
+}
+@media(max-width:840px){
+ .workspace{flex-direction:column}aside{width:100%;max-width:none;min-width:0}main{width:100%}
+ .queuehead{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px}
+ .queuehead>.row{grid-column:1/-1}#search{margin:0;min-width:0}
+ #queue{max-height:150px}.item{padding:11px 16px}.intro{flex-wrap:wrap;margin:22px 0 15px}
+ .headerlabel{display:none}#summary{gap:16px}.stat b{font-size:21px}.stat{font-size:13px}
+ footer{flex-wrap:wrap}nav{gap:15px}
+}
+@media(max-width:560px){
+ .bar{gap:5px;height:61px}.brand{font-size:19px;gap:3px}.brand svg{width:25px}
+ nav{gap:11px;font-size:12px}#save{padding:9px}#save svg{display:none}
+ .controls{display:block;padding:16px}.checks{margin-top:14px;border:0;border-top:1px solid var(--rule);padding:12px 0 0}
+ #checknote{margin-top:4px}.queuehead{display:flex;flex-direction:column;gap:8px}
+ #queue{max-height:124px}.item{padding:8px 12px}.item .row:last-child{margin-top:3px}
+ article{padding:16px}.plot{padding:14px 12px}.first button{margin-left:0}
+ .stat{gap:5px}.stat+.stat{padding-left:8px}#summary{gap:9px}
+ td,th{font-size:11px;padding:5px 3px}td:nth-child(3),td:nth-child(4){font-size:11px}
+}
+@media print{header,aside,.controls,footer,button{display:none!important}.wrap{width:100%}.plot{print-color-adjust:exact;-webkit-print-color-adjust:exact}.workspace{display:block}article{break-inside:avoid}}
+nav a{color:#bdecd9;text-decoration:none;font-weight:600}nav a:hover{text-decoration:underline}
+@media(max-width:690px){.bar{gap:6px}nav{gap:12px}.bar nav a{display:none}}
+footer a{color:#086c60;font-weight:600;text-decoration:none}footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><path d="M3 4h21l-6 7H3zM8 15h21l-6 7H8zM13 26h21l-6 7H13z" fill="#94f3cf"/></svg>LeaseShift</div>
+  <div class="headerlabel">Network forensics</div>
+  <nav><a href="https://github.com/ashu-kaliaa/LeaseShift">View on GitHub ↗</a><button id="guide">How it works</button><button id="save">Export event <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 14v3h14v-3" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button></nav>
+</div></header>
+<noscript>This offline report uses JavaScript for the clock controls. Open it in a browser with JavaScript enabled.</noscript>
+<div class="wrap">
+  <div class="intro"><div><div class="eyebrow" id="mode"></div><h1>IP address attribution</h1></div>
+    <div id="summary" aria-live="polite"></div>
+  </div>
+  <div class="workspace">
+    <aside>
+      <div class="queuehead">
+        <div class="row"><h2>Event queue</h2><span id="count" class="mono"></span></div>
+        <input id="search" type="search" placeholder="Search IP, scope or event" aria-label="Search IP, scope or event">
+        <div class="tabs" aria-label="Filter events" role="group">
+          <button data-filter="all" aria-pressed="true">All</button>
+          <button data-filter="review" aria-pressed="false">Review</button>
+          <button data-filter="stable" aria-pressed="false">Stable</button>
+        </div>
+      </div>
+      <div id="queue"></div>
+      <div id="pager"><button id="prev">Previous</button><small id="page"></small><button id="next">Next</button></div>
+    </aside>
+    <main>
+      <div class="controls">
+        <div class="slider"><div class="row"><label for="tolerance">Clock uncertainty</label><output id="reading" for="tolerance"></output></div>
+          <input type="range" id="tolerance" min="0" max="120" step="1" value="30">
+          <div class="row ruler"><span>0 s</span><span>60 s</span><span>120 s</span></div>
+        </div>
+        <div class="checks">
+          <div class="row"><label for="apply">Apply clock checks</label><input type="checkbox" id="apply" role="switch"></div>
+          <small id="checknote"></small>
+        </div>
+      </div>
+      <div id="bad" role="alert" hidden>These clock checks fall outside the selected range. Increase the uncertainty or turn off clock checks.</div>
+      <article id="detail"></article>
+    </main>
+  </div>
+  <footer><a href="https://github.com/ashu-kaliaa/LeaseShift">Source code on GitHub ↗</a><span id="foot"></span><span>A lease alone cannot identify a person or prove who sent traffic.</span></footer>
+</div>
+<dialog id="help">
+  <div class="row"><h2>Reading the evidence</h2><button id="close">Close</button></div>
+  <p id="try"></p>
+  <h3>One question per event</h3>
+  <p>Which device identifiers held this address in the same network during every possible event time? The horizontal axis shows seconds added to the sensor timestamp to align it with the DHCP log. Lease starts count. Lease ends do not.</p>
+  <h3>Clock checks</h3>
+  <p>Each check compares the same moment on the sensor and a reference clock. Turning checks on intersects those ranges with your chosen tolerance. This assumes one constant offset for the entire file. A clock reset or varying drift needs separate runs.</p>
+  <h3>How to read the results</h3>
+  <dl><dt>Stable</dt><dd>One device covers every possible time without competing leases.</dd>
+    <dt>Handover</dt><dd>Different devices appear at different times. A gap may also exist.</dd>
+    <dt>Conflict</dt><dd>Different devices have simultaneous leases at a possible event time.</dd>
+    <dt>Partial</dt><dd>One device appears, but some possible times have no lease.</dd>
+    <dt>Unmatched</dt><dd>No lease covers any possible time.</dd></dl>
+  <p>The first change is the nearest correction that alters the device set at zero. It searches the full ±120 seconds even when the slider is narrower.</p>
+  <p>Export saves the selected event, nearby lease rows, time settings and verdict as JSON. Treat timestamps, row references and identifiers as sensitive.</p>
+</dialog>
+<script id="data" type="application/json">{"version":"1.0.0","demo":true,"identifiers":false,"seconds":30,"bounds":[4000000,8000000],"checkCount":2,"applied":false,"checkRanges":[[2000000,8000000],[4000000,10000000]],"leaseCount":13,"cases":[{"id":"E-001","line":2,"time":"2026-09-03T10:14:42Z","ip":"192.0.2.42","scope":"Campus","spans":[[-120000000,17999999,[2]],[18000000,120000000,[3]]],"records":{"2":{"name":"Laptop 07","start":"2026-09-03T09:10:00Z","end":"2026-09-03T10:15:00Z"},"3":{"name":"Tablet 03","start":"2026-09-03T10:15:00Z","end":"2026-09-03T11:20:00Z"}},"change":18000000,"initial":"handover"},{"id":"E-002","line":3,"time":"2026-09-03T10:16:12Z","ip":"192.0.2.51","scope":"Campus","spans":[[-120000000,-12000001,[4]],[-12000000,15999999,[4,5]],[16000000,120000000,[4]]],"records":{"4":{"name":"Desktop 12","start":"2026-09-03T09:30:00Z","end":"2026-09-03T10:45:00Z"},"5":{"name":"Printer 02","start":"2026-09-03T10:16:00Z","end":"2026-09-03T10:16:28Z"}},"change":-12000001,"initial":"conflict"},{"id":"E-003","line":4,"time":"2026-09-03T10:16:34Z","ip":"192.0.2.13","scope":"Campus","spans":[[-120000000,10999999,[6]],[11000000,120000000,[]]],"records":{"6":{"name":"Laptop 09","start":"2026-09-03T09:50:00Z","end":"2026-09-03T10:16:45Z"}},"change":11000000,"initial":"partial"},{"id":"E-004","line":5,"time":"2026-09-03T10:16:52Z","ip":"192.0.2.76","scope":"Campus","spans":[[-120000000,7999999,[7]],[8000000,120000000,[8]]],"records":{"7":{"name":"Camera 04","start":"2026-09-03T09:00:00Z","end":"2026-09-03T10:17:00Z"},"8":{"name":"Camera 04","start":"2026-09-03T10:17:00Z","end":"2026-09-03T12:00:00Z"}},"change":null,"initial":"stable"},{"id":"E-005","line":6,"time":"2026-09-03T10:17:01Z","ip":"192.0.2.99","scope":"Campus","spans":[[-120000000,120000000,[]]],"records":{},"change":null,"initial":"unmatched"},{"id":"E-006","line":7,"time":"2026-09-03T10:17:22Z","ip":"192.0.2.90","scope":"Campus","spans":[[-120000000,22999999,[]],[23000000,120000000,[9]]],"records":{"9":{"name":"Tablet 14","start":"2026-09-03T10:17:45Z","end":"2026-09-03T11:22:00Z"}},"change":23000000,"initial":"partial"},{"id":"E-007","line":8,"time":"2026-09-03T10:17:27Z","ip":"192.0.2.32","scope":"Campus","spans":[[-120000000,2999999,[10]],[3000000,120000000,[11]]],"records":{"10":{"name":"Laptop 11","start":"2026-09-03T10:00:00Z","end":"2026-09-03T10:17:30Z"},"11":{"name":"Phone 21","start":"2026-09-03T10:17:30Z","end":"2026-09-03T12:45:00Z"}},"change":3000000,"initial":"handover"},{"id":"E-008","line":9,"time":"2026-09-03T10:17:42Z","ip":"192.0.2.42","scope":"Guest","spans":[[-120000000,120000000,[12]]],"records":{"12":{"name":"Phone 15","start":"2026-09-03T10:00:00Z","end":"2026-09-03T12:10:00Z"}},"change":null,"initial":"stable"},{"id":"E-009","line":10,"time":"2026-09-03T10:18:00Z","ip":"192.0.2.62","scope":"Campus","spans":[[-120000000,59999999,[13]],[60000000,120000000,[14]]],"records":{"13":{"name":"Phone 06","start":"2026-09-03T10:00:00Z","end":"2026-09-03T10:19:00Z"},"14":{"name":"Tablet 08","start":"2026-09-03T10:19:00Z","end":"2026-09-03T11:00:00Z"}},"change":60000000,"initial":"stable"},{"id":"E-010","line":11,"time":"2026-09-03T10:18:45Z","ip":"192.0.2.42","scope":"Campus","spans":[[-120000000,120000000,[3]]],"records":{"3":{"name":"Tablet 03","start":"2026-09-03T10:15:00Z","end":"2026-09-03T11:20:00Z"}},"change":null,"initial":"stable"}]}</script>
+<script>"use strict";
+const $ = id => document.getElementById(id);
+const model = JSON.parse($("data").textContent);
+const escapeText = text => String(text).replace(/[&<>"']/g, c =>
+  ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[c]);
+const signed = n => (n > 0 ? "+" : "") + n / 1e6 + " s";
+const range = ([a,b]) => a===b ? signed(a) : signed(a) + " to " + signed(b);
+const tag = status => '<span class="tag '+status+'">'+status[0].toUpperCase()+status.slice(1)+'</span>';
+const fmtTime = time => time.slice(11,19);
+const names = (c, ids) => new Set(ids.map(i => c.records[i].name));
+const pageSize = 60;
+let selected = model.cases[0].id, filter = "all", page = 0, current = null;
+let results = [], visible = [], bounds = null;
+const guide = {
+  stable:"Check an independent source such as endpoint logs before associating the event with a user.",
+  handover:"Compare a shared timestamp on both systems or review access point logs around the handover.",
+  partial:"Check for missing renewal or release records before relying on the single candidate.",
+  conflict:"Review the overlapping rows and verify network scope, lease releases and duplicate DHCP sources.",
+  unmatched:"Confirm the network scope and check for missing leases, static addresses or address translation."
+};
+
+function assess(c, interval) {
+  const [lo,hi] = interval;
+  const candidates = new Set(), lines = new Set();
+  let gap = false, conflict = false;
+  for (const [a,b,ids] of c.spans) {
+    if (b < lo || a > hi) continue;
+    const set = names(c, ids);
+    if (set.size===0) gap = true;
+    if (set.size>1) conflict = true;
+    set.forEach(name => candidates.add(name));
+    ids.forEach(i => lines.add(i));
+  }
+  const verdict = !candidates.size ? "unmatched" : conflict ? "conflict" :
+      candidates.size>1 ? "handover" : gap ? "partial" : "stable";
+  return {verdict,devices:[...candidates],gap,conflict,lines:[...lines]};
+}
+
+function plot(c, interval) {
+  const width = Math.max(220, $("detail").clientWidth - (window.innerWidth<=560?56:94));
+  const compact = width < 410, left = compact?17:28, right = width-left;
+  const far = Math.max(Math.abs(interval[0]),Math.abs(interval[1]),Math.abs(c.change||0));
+  const scale = (far<=15e6?20:far<=50e6?60:120)*1e6;
+  const x = n => left+(right-left)*(n+scale)/(2*scale);
+  const [lo,hi] = interval;
+  const entries = Object.entries(c.records).filter(([line]) =>
+    c.spans.some(([a,b,ids]) => a<=scale && b>=-scale && ids.includes(+line)));
+  const all = [...new Set(entries.map(([,v]) => v.name))];
+  const palette = ["#90ebcc","#ffc466","#a4bbff","#fbaca7","#d9b4fa","#c5e89f"];
+  const rows = all.slice(0,6);
+  const bottom = 30+Math.max(rows.length,2)*32;
+  let svg = '<svg role="img" aria-label="Lease intervals by device, in seconds relative to the event" viewBox="0 0 '+width+' '+(bottom+29)+'">';
+  const line = (xx,y1,y2,colour,style="") => '<line x1="'+xx+'" x2="'+xx+'" y1="'+y1+'" y2="'+y2+'" stroke="'+colour+'" '+style+'/>';
+  const label = (xx,y,t,colour,anchor="middle",size=11) => '<text x="'+xx+'" y="'+y+'" fill="'+colour+'" font-family="monospace" font-size="'+size+'" text-anchor="'+anchor+'">'+escapeText(t)+'</text>';
+  for(let j=-2;j<=2;j++){
+    const n = j*scale/2;
+    svg+=line(x(n),23,bottom,"#365267");
+    svg+=label(x(n),bottom+17,(n>0?"+":"")+n/1e6,"#c3d3dd");
+  }
+  const l=x(lo),r=x(hi);
+  svg+='<rect x="'+l+'" y="23" width="'+Math.max(1,r-l)+'" height="'+(bottom-23)+'" fill="#b7d9f6" fill-opacity=".15"/>';
+  svg+=line(l,23,bottom,"#adcae1")+line(r,23,bottom,"#adcae1");
+  rows.forEach((name,i) => {
+    const y = 33 + i*32;
+    svg+='<rect x="'+left+'" y="'+y+'" width="'+(right-left)+'" height="21" rx="4" fill="#ffffff" fill-opacity=".045"/>';
+    let spans = [];
+    for(const [a,b,ids] of c.spans){
+      if (a>scale || b< -scale || !names(c,ids).has(name)) continue;
+      const start = Math.max(a,-scale), end = Math.min(b+1,scale);
+      if(spans.length && spans[spans.length-1][1]===start) spans[spans.length-1][1]=end;
+      else spans.push([start,end]);
+    }
+    for(const [a,b] of spans) {
+      const len = x(b)-x(a);
+      svg+='<rect x="'+x(a)+'" y="'+y+'" width="'+Math.max(1,len)+'" height="21" rx="4" fill="'+palette[i]+'"><title>'+escapeText(name)+'</title></rect>';
+      if (len>name.length*7+24 && name.length<29) svg+=label(x(a)+10,y+14,name,"#10283a","start",12);
+    }
+  });
+  if (!rows.length) svg+=label(width/2,65,"No lease in view","#d5e5ed");
+  svg+=line(x(0),22,bottom,"white",'stroke-dasharray="3 3" stroke-width="1.7"');
+  svg+=label(x(0),14,"EVENT","#fff");
+  if(c.change!==null && Math.abs(x(c.change)-width/2)>72 && width>300){
+    const xx=x(c.change);
+    svg+=line(xx,21,bottom,"#ffd280",'stroke-dasharray="2 3"');
+    svg+=label(Math.max(54,Math.min(width-54,xx)),14,signed(c.change),"#ffcf86");
+  }
+  svg+='</svg>';
+  const legend = rows.map((n,i) => '<span><i class="swatch" style="background:'+palette[i]+'"></i>'+escapeText(n)+'</span>').join("");
+  return '<div class="row"><h3>Lease timeline</h3><span class="mono">Offset in seconds</span></div>'+svg+
+    '<div class="legend">'+legend+'<span><i class="swatch" style="background:#436178;border:1px solid #adcae1"></i>Possible time</span>'+
+    (all.length>6?'<span>Showing 6 of '+all.length+' devices. All count in the result.</span>':'')+'</div>';
+}
+
+function describe(c, result) {
+  const amount = result.devices.length, first = result.devices[0];
+  const list = amount<3 ? result.devices.join(" and ") : amount+" devices";
+  const extra = result.gap ? " Some times also lack a lease." : "";
+  switch(result.verdict) {
+    case "stable": return [first+" fits the entire window",
+      "Every possible event time falls within a lease for this device alone."];
+    case "handover": return [amount===2?"Two devices fit the time window":amount+" devices fit the time window",
+      list+" held the same address at different possible event times."+extra];
+    case "conflict": return ["Lease records overlap",
+      list+" appear in this window. At least two leases for different devices overlap."+extra];
+    case "partial": return ["Part of the window has no lease",
+      first+" is the only candidate, but the records leave some possible event times uncovered."];
+    default: return ["No matching lease found","The supplied records do not cover this address in the selected time window."];
+  }
+}
+
+function showCase(){
+  const entry=results.find(e=>e.c.id===selected);
+  current = entry;
+  $("save").disabled=!entry || !bounds;
+  const detail=$("detail");
+  if (!entry || !bounds) {
+    detail.innerHTML='<p class="empty">'+(!bounds?"Resolve the clock range to continue.":"No matching events. Clear the search or change the filter.")+'</p>';
+    return;
+  }
+  const {c,r}=entry, [heading,why]=describe(c,r);
+  const open = detail.querySelector("details[open]")!==null;
+  const e=escapeText;
+  const lines = Object.keys(c.records);
+  const checkText = model.checkRanges.length
+    ? '<p><b>Reference checks</b> &nbsp;'+model.checkRanges.slice(0,6).map((pair,i)=>
+      "Check "+(i+1)+" ("+range(pair)+")").join(" · ")+
+      (model.checkCount>6?" · and "+(model.checkCount-6)+" more":"")+
+      '. Common range '+range(model.bounds)+'. Checks are '+($("apply").checked?'on':'off')+'.</p>'
+    : '';
+  const rows=lines.map(i=>{
+    const row=c.records[i];
+    return '<tr><td>'+i+'</td><td>'+e(row.name)+'</td><td>'+e(row.start)+'</td><td>'+e(row.end)+'</td><td>'+(r.lines.includes(+i)?"Yes":"No")+'</td></tr>';
+  }).join("");
+  let change = "No change within ±120 s";
+  if (c.change!==null){
+    const next = assess(c,[c.change,c.change]).devices;
+    change = signed(c.change)+" → "+(next.length ? next.join(", ") : "no lease");
+  }
+  detail.innerHTML='<div class="row"><span class="eyebrow">'+c.id+' · '+e(c.scope)+' · '+e(c.ip)+'</span>'+tag(r.verdict)+'</div>'+
+    '<h2>'+e(heading)+'</h2><p>'+e(why)+'</p><div class="plot" id="plot"></div>'+
+    '<div class="first"><b>First change from zero</b><span class="mono">'+e(change)+'</span>'+
+    (c.change===null?'':'<button id="boundary">Test ±'+Math.ceil(Math.abs(c.change)/1e6)+' s without checks</button>')+'</div>'+
+    '<div class="advice"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#e1f5ee"/><path d="M5 9h8m-4-4 4 4-4 4" stroke="#036c60" fill="none" stroke-width="1.6"/></svg><p><b>Next check</b> &nbsp;'+guide[r.verdict]+'</p></div>'+
+    '<details '+(open?"open":"")+'><summary>Source evidence &nbsp;·&nbsp; '+lines.length+' nearby lease '+(lines.length===1?"row":"rows")+'</summary>'+
+    '<p>Event line '+c.line+' at '+e(c.time)+' · Effective correction '+range(bounds)+'.</p>'+
+    checkText+(lines.length?'<table><thead><tr><th>Line</th><th>Device</th><th>Start (UTC)</th><th>End (UTC)</th><th>In range</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
+    '<p>Rows refer to the original input files. The end time is exclusive. This table covers the full ±120 s search.</p></details>';
+  $("plot").innerHTML=plot(c,bounds);
+  if($("boundary")) $("boundary").onclick=()=>{
+    $("apply").checked=false;
+    $("tolerance").value=Math.ceil(Math.abs(c.change)/1e6);
+    setFilter("all");
+    $("tolerance").focus({preventScroll:true});
+  };
+}
+
+function updateQueue(){
+  const q=$("search").value.trim().toLowerCase();
+  visible=results.filter(({c,r})=> (filter==="all" || (filter==="review"?r.verdict!=="stable":r.verdict==="stable")) &&
+    [c.id,c.ip,c.scope].some(v=>v.toLowerCase().includes(q)));
+  if(!visible.some(e=>e.c.id===selected)) {selected=visible[0]?.c.id;page=0;}
+  const total=Math.max(1,Math.ceil(visible.length/pageSize));
+  page=Math.max(0,Math.min(total-1,page));
+  $("page").textContent=(page+1)+" / "+total;
+  $("pager").hidden=total<=1;
+  $("prev").disabled=page===0;
+  $("next").disabled=page>=total-1;
+  $("count").textContent=visible.length+" / "+model.cases.length;
+  const block=visible.slice(page*pageSize,(page+1)*pageSize);
+  $("queue").innerHTML=block.map(({c,r})=>'<button class="item" data-id="'+c.id+'" aria-current="'+(selected===c.id)+'">'+
+    '<span class="row"><span class="mono">'+escapeText(c.ip)+'</span>'+tag(r.verdict)+'</span>'+
+    '<span class="row"><span>'+c.id+' · '+escapeText(c.scope)+'</span><span>'+fmtTime(c.time)+' UTC</span></span></button>').join("") || '<div class="empty">No events in this view</div>';
+  showCase();
+}
+
+function refresh(){
+  const tolerance=Number($("tolerance").value);
+  $("reading").textContent="±"+tolerance+" s";
+  let lo=-tolerance*1e6,hi=tolerance*1e6;
+  if($("apply").checked && model.bounds) {
+    lo=Math.max(lo,model.bounds[0]); hi=Math.min(hi,model.bounds[1]);
+  }
+  bounds=lo<=hi?[lo,hi]:null;
+  $("bad").hidden=!!bounds;
+  $("checknote").textContent=!model.bounds?"No reference checks provided.":
+    $("apply").checked?(bounds?"Effective correction "+range(bounds):"No common correction"):
+    model.checkCount+" checks suggest "+range(model.bounds);
+  results=model.cases.map(c=>({c,r:bounds?assess(c,bounds):{verdict:"invalid"}}));
+  const stable=results.filter(e=>e.r.verdict==="stable").length;
+  $("summary").innerHTML=[[results.length,"Events"],[bounds?results.length-stable:"–","Review"],[bounds?stable:"–","Stable"]]
+    .map(([n,t])=>'<div class="stat"><b>'+n+'</b>'+t+'</div>').join("");
+  updateQueue();
+}
+
+function setFilter(f){
+  filter=f; page=0;
+  document.querySelectorAll("[data-filter]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filter===f)));
+  refresh();
+  $("queue").scrollTop=0;
+}
+
+$("queue").onclick=event=>{
+  const b=event.target.closest("button");
+  if (!b) return;
+  selected=b.dataset.id;
+  document.querySelectorAll(".item").forEach(i=>i.setAttribute("aria-current",String(i===b)));
+  showCase();
+};
+$("search").oninput=()=>{page=0;updateQueue();$("queue").scrollTop=0;};
+document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));
+function turn(delta){
+  page+=delta;
+  selected=visible[page*pageSize].c.id;
+  updateQueue();
+  $("queue").scrollTop=0;
+}
+$("prev").onclick=()=>turn(-1);
+$("next").onclick=()=>turn(1);
+$("guide").onclick=()=>$("help").showModal();
+$("close").onclick=()=>$("help").close();
+$("save").onclick=()=>{
+  if(!current || !bounds) return;
+  const {c,r}=current;
+  const record={tool:"LeaseShift "+model.version, synthetic:model.demo, identifiers:model.identifiers,
+    units:"Signed microseconds added to sensor time. Both limits inclusive.",
+    toleranceSeconds:Number($("tolerance").value), checksApplied:$("apply").checked,
+    checkBounds:model.bounds,checkRanges:model.checkRanges,effectiveOffsets:bounds, event:c, assessment:r,
+    nextCheck:guide[r.verdict],limit:"Lease evidence alone cannot establish a sender or person."};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:"application/json"}));
+  const link=document.createElement("a"); link.download="LeaseShift-"+c.id+".json";link.href=url;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+$("tolerance").value=model.seconds;
+$("apply").disabled=!model.bounds;
+$("apply").checked=model.applied;
+$("tolerance").oninput=refresh;
+$("apply").onchange=refresh;
+$("mode").textContent=model.demo?"Synthetic example  /  Campus Wi-Fi":model.identifiers?"Local analysis  /  Identifiers included":"Local analysis  /  Identifiers aliased";
+$("try").textContent=model.demo?"Start with E-001 at ±30 s. Lower the slider to 17 s, then raise it to 18 s. Return to 30 s and turn on the clock checks. Compare E-002, where a conflict persists.":"Choose an event and vary the clock uncertainty. Use clock checks only if both sources used a common, stable time reference.";
+$("foot").textContent="LeaseShift "+model.version+"  /  "+model.leaseCount+" lease records  /  Offline";
+window.addEventListener("resize",()=>{if(current && bounds && $("plot")) $("plot").innerHTML=plot(current.c,bounds);});
+refresh();
+</script>
+</body></html>
