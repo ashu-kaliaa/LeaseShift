@@ -4,7 +4,7 @@
 
 LeaseShift compares Zeek connection logs with DHCP leases. It shows when an IP address points to one device, when multiple devices fit, and when the available records leave a gap.
 
-[Download the offline demo](https://github.com/ashu-kaliaa/LeaseShift/raw/refs/heads/main/LeaseShift.html) · [Case study (PDF)](docs/LeaseShift_Case_Study.pdf) · [Walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
+[**Try the interactive demo**](https://ashu-kaliaa.github.io/LeaseShift/) · [Case study (PDF)](docs/LeaseShift_Case_Study.pdf) · [Walkthrough](docs/DEMO.md) · [How it works](docs/METHOD.md)
 
 ![At the logged time a laptop holds the address. A tablet takes it 18 seconds later. Two clock checks narrow the correction to 4–8 seconds.](docs/handover.svg)
 
@@ -20,7 +20,7 @@ Move the time slider to see where the answer changes. Each result points back to
 
 ## Quick start
 
-**Try it in a browser.** Download [LeaseShift.html](LeaseShift.html) using GitHub’s download button, then open it locally. Select **E-001**, try ±17 and ±18 seconds, then turn on **Apply clock checks**. Compare **E-002**, where the leases still overlap. The demo uses synthetic data and runs offline.
+**Try it in a browser.** [Open the live demo](https://ashu-kaliaa.github.io/LeaseShift/) or choose **Code → Download ZIP**, extract the folder and open `LeaseShift.html` locally. Select **E-001**, try ±17 and ±18 seconds, then turn on **Apply clock checks**. Compare **E-002**, where the leases still overlap. The examples use synthetic data. The downloaded version works offline.
 
 **Analyse your own records.** Use Python 3.11 or later. The application uses only the Python standard library.
 
